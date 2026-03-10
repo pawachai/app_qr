@@ -1,0 +1,38 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ "main" ]  # เมื่อมีการ push ไปที่ branch main ให้ทำงาน
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: windows-latest  # ใช้เครื่อง Windows ของ GitHub ในการ build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller customtkinter pillow reportlab pandas openpyxl qrcode
+
+    - name: Build EXE with PyInstaller
+      run: |
+        # หาตำแหน่งของ customtkinter เพื่อดึงไฟล์ธีมมาด้วย
+        $ctk_path = python -c "import customtkinter; import os; print(os.path.dirname(customtkinter.__file__))"
+        # สั่ง build (แก้ชื่อไฟล์ .py ให้ตรงกับของคุณ เช่น app.py)
+        pyinstaller --noconfirm --onedir --windowed --add-data "$($ctk_path);customtkinter/" app.py
+
+    - name: Upload Build Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: QR-Generator-Executable
+        path: dist/
